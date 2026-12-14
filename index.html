@@ -3666,6 +3666,23 @@ const stg=(t)=>pill(t,STAGE_TONE[t]||'');
 const S={role:'consultant',guide:true,gopen:false,done:{},ticks:{},railQ:{},chat:[],probs:{...DEFAULT_FEE_STAGE_PROBABILITIES},inv:{pid:null,approver:null,chase:true},job:{},imp:{},filters:{},drag:null,cur:'overview',args:[]};
 try{const sv=JSON.parse(sessionStorage.getItem('annieS')||'{}');['role','guide','finP'].forEach(k=>{if(k in sv)S[k]=sv[k]})}catch(e){}
 const save=()=>{try{sessionStorage.setItem('annieS',JSON.stringify({role:S.role,guide:S.guide,finP:S.finP}))}catch(e){}};
+// Clean prototype shortcuts. Preserve the original role-specific screens outside onboarding and import.
+function approvedJourney(){
+ const path=location.hash.slice(1);
+ let view;
+ if(/^(signup|v63|onboarding)(\/|$)/.test(path))view='owner';
+ else if(path==='invite')view='invite';
+ else if(path==='firstday'||path==='welcome')view=S.role==='manager'?'owner-day':'first-day';
+ else if(path==='import'||path==='import/0')view='upload';
+ else if(/^import\/[1-3]$/.test(path)||path==='settings/v-market'||(path==='settings/market'&&S.role==='consultant'))view='review';
+ if(!view)return false;
+ location.replace('onboarding/?view='+view);
+ return true;
+}
+approvedJourney();
+window.addEventListener('hashchange',event=>{
+ if(approvedJourney())event.stopImmediatePropagation();
+});
 const ROLE_L={consultant:'Consultant',manager:'Manager',finance:'Finance & CEO'};
 const isFin=()=>S.role==='finance';
 const isMgr=()=>S.role==='manager';
@@ -14850,7 +14867,7 @@ const PAGES={
  billing:['Plan and billing','Your Annie plan, seats and invoices from Annie.',`<div class="card"><h3>Plan</h3><p class="sub">Team plan · billed monthly.</p><div class="g3">${F2('Seats','15 of 20 used')}${F2('Next bill','£1,500 on 1 Oct 2026')}${F2('Card','Visa ending 4242')}</div><div class="foot"><span class="mu">Annie's own invoices to you are in Billing history.</span><span class="sp"></span><span class="btn2">Billing history</span><span class="btn2 pri">Change plan</span></div></div>`],
  connections:['Connections','Your own email, calendar and LinkedIn, and the firm\'s shared connections.',`<div data-v17conn></div>`],
  companydata:['Company data','Where company details, sizes and news come from.',`<div class="card"><h3>Sources</h3><p class="sub">Used to fill company records and the Feed.</p>${tbl([40,40,20],['Source','Used for','r:Status'],[['<b>Companies House / DED</b>','Company names and addresses','r:<span class="tag t-ok">On</span>'],['<b>News</b>','Why now on leads','r:<span class="tag t-ok">On</span>']])}${FOOT()}</div>`],
- import:['Import and move data','Bring your firm\'s data across from another system or spreadsheets.',`<div class="card"><h3>Move from another system</h3><p class="sub">Pick where your data is now. Annie maps the fields, shows you what it found, and imports when you confirm.</p>${tbl([34,46,20],['From','What comes across','r:'],[['<b>Your current recruitment CRM</b>','Candidates, contacts, companies, jobs, placements, notes, files','r:<span class="btn2">Connect</span>'],['<b>Spreadsheets (CSV or Excel)</b>','One file per type. Download the templates first','r:<span class="btn2">Upload files</span>']])}</div>
+ import:['Import and move data','Bring your firm\'s data across from another system or spreadsheets.',`<div class="card"><h3>Move from another system</h3><p class="sub">Pick where your data is now. Annie maps the fields, shows you what it found, and imports when you confirm.</p>${tbl([34,46,20],['From','What comes across','r:'],[['<b>Your current recruitment CRM</b>','Candidates, contacts, companies, jobs, placements, notes, files','r:<span class="btn2">Connect</span>'],['<b>Spreadsheets (CSV or Excel)</b>','Choose Contacts or Candidates during review. Download the templates first','r:<span class="btn2">Upload files</span>']])}</div>
  <div class="card"><h3>How it matches</h3><p class="sub">The same rules as the Add forms, so nothing is duplicated.</p><div class="g2">${F2('Company names','Matched to your company list, or created',1)}${F2('People','Matched on email, then LinkedIn, then name and company',1)}</div><div class="g2">${F2('Owners','Matched on email to your users',1)}${F2('Invoices and payments','Imported as Sent or Paid with finance\'s own numbers',1)}</div><div class="note">Every import shows a check screen first: new, matched and skipped rows. You can undo an import for 7 days.</div></div>
  <div class="card"><h3>Export</h3><p class="sub">Take everything out at any time.</p><div class="row"><span class="mu">One zip with a CSV per record type, plus files.</span><span class="sp"></span><span class="btn2">Export all data</span></div></div>`],
  profile:['My profile','Your own details, shown to your team.',`<div class="card"><h3>My profile</h3><p class="sub">Shown on tasks, notes and records.</p><div class="g2">${F2('Name','Michael Stubbs')}${F2('Job title','Founder · Director · Technology desk')}</div><div class="g2">${F2('Email','michael@stubbssearch.example')}${F2('Phone','+971 50 000 0100')}</div>${FOOT()}</div>`],
@@ -16078,7 +16095,7 @@ function v17import(C){const st=$('.st',C);if(!st||st.dataset.v17i)return;st.data
  <div class="v17done"><span class="v17chip ok">Moved</span> <b>Your firm moved on 1 Sep 2026.</b> ${CANDIDATES.length} candidates, ${CONTACTS.length} contacts, ${(typeof COMPANIES!=='undefined'?COMPANIES.length:0)} companies, ${JOBS.length} jobs and ${PLACES.length} placements came across, with their notes and files. Owners were matched to your users by email. <span class="mu">(Example data.)</span></div>
  <table class="k"><colgroup><col style="width:8%"><col style="width:62%"><col style="width:30%"></colgroup><tbody>${[['1','Moving call: what comes across, who owns what, and the go-live date','Done 18 Aug'],['2','We take a full export from your current system, with your sign-off','Done 22 Aug'],['3','You check a sample of 50 records in Annie','Done 28 Aug'],['4','Go-live: a final top-up of anything added since, then you switch','Done 1 Sep']].map(r=>`<tr><td class="mu">${r[0]}</td><td>${r[1]}</td><td class="r"><span class="tag t-ok">${r[2]}</span></td></tr>`).join('')}</tbody></table>
  <div class="row" style="margin-top:12px"><span class="mu">Something missing? Tell us within 90 days of go-live and we fix it.</span><span class="sp"></span><a class="v63btn" data-ours href="${mailto('moves@annie.example','Data move: Stubbs Search')}" target="_blank">Email the moving team ↗</a></div></div>
- <div class="card" data-v63k="v17csv"><h3>Add more from spreadsheets</h3><p class="sub">For a list you keep outside Annie, like a CSV of candidates from an event. One file per type.</p><div class="row"><span class="mu">Download the template, fill it in, then upload. You see new, matched and skipped rows before anything is added.</span><span class="sp"></span><span class="v63btn" data-go="import">Import CSV</span></div></div>`;}
+ <div class="card" data-v63k="v17csv"><h3>Add more from spreadsheets</h3><p class="sub">For a list you keep outside Annie, like a CSV of candidates from an event. Choose Contacts or Candidates during review.</p><div class="row"><span class="mu">Filter your file with My Market and confirm the selected rows before anything is added.</span><span class="sp"></span><span class="v63btn" data-go="import">Import CSV</span></div></div>`;}
 
 /* ---------- small fixes on other firm pages ---------- */
 function v17firm(C){const st=$('.st',C);if(!st)return;$$('.f',st).forEach(f=>{const l=f.querySelector('label');if(l&&l.textContent.trim()==='Currency'){const s=f.querySelector('.sel,.in');if(s&&!s.dataset.v17){s.dataset.v17='1';s.removeAttribute('contenteditable');s.textContent=V.ccy.firm+(V15S&&V15S[V.ccy.firm]?' ('+V15S[V.ccy.firm]+')':'');}}});
@@ -16138,7 +16155,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-v63="v18ma
 V.ACT.v18mail=a=>{V.lastMail=a.href;V.fd.sent=true;window.open(a.href,'_blank');toast('Your inbox opened with your team in To. Write the message yourself.');render(true);};
 /* overview / team: a compact card while day one isn't done */
 function v18card(C){if($('[data-v63k="fdcard"]',C))return;const tab=v17isAdm()?'admin':'cons';const [d,n]=v18count(tab);if(d===n||V.fd.hide)return;const W=wrapTop(C);const h=$('.ph, .hello, h1',W);
- const el=ours(`<div class="v18card" data-v63k="fdcard"><div><b>Your first day</b> <span class="mu">${d} of ${n} done${tab==='admin'?' · firm admin setup':''}</span><div class="v18track sm"><div style="width:${Math.round(d/n*100)}%"></div></div></div><span class="sp"></span><button class="v63btn pri" data-go="firstday">Continue</button><button class="v63btn" data-v63="v18hide" aria-label="Hide for today">Hide</button></div>`).firstElementChild;
+ const el=ours(`<div class="v18card" data-v63k="fdcard"><div><b>Your first day</b> <span class="mu"> · Optional setup</span></div><span class="sp"></span><button class="v63btn" data-go="signup">Preview onboarding</button><button class="v63btn pri" data-go="firstday">Continue</button><button class="v63btn" data-v63="v18hide" aria-label="Hide for today">Hide</button></div>`).firstElementChild;
  const anchor=h&&h.closest('.ph')||h;if(anchor&&anchor.parentElement)anchor.after(el);else W.prepend(el);}
 V.ACT.v18hide=()=>{V.fd.hide=true;const c=$('[data-v63k="fdcard"]');if(c)c.remove();toast('Hidden. Your first day is in the menu under Setup.');};
 /* menu item */
@@ -16713,7 +16730,7 @@ function v22why18(s){if(s.done){V.fd.ever[s.k]=true;return '';}if(!V.fd.ever[s.k
 V.ROUTES.v22fd=(h,p,n,C)=>{
  document.body.classList.toggle('v22fd',n==='firstday');
  if(n==='settings'&&/v-market/.test(h)&&V.v22mk!==h+'|'+V.v22cur){V.v22mk=h+'|'+V.v22cur;setTimeout(()=>{const card=$$('.center .card').find(c=>{const t=c.querySelector('h3');return t&&/^My market/.test(t.textContent.trim());});if(card){card.scrollIntoView({block:'start'});card.classList.add('v22flash');setTimeout(()=>card.classList.remove('v22flash'),1600);}},80);}
- const side=$('#side');if(side&&S.role==='consultant'&&!$('.ni[data-go="settings/v-market"]',side)){const ref=$('.ni[data-go="settings/v-connections"]',side);if(ref){const b=ref.cloneNode(true);b.dataset.go='settings/v-market';b.dataset.ours='1';b.classList.toggle('on',/v-market/.test(h));const svg=b.querySelector('svg');b.textContent='';if(svg){svg.innerHTML='<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle>';b.appendChild(svg);}b.appendChild(document.createTextNode('My market'));ref.before(b);if(/v-market/.test(h))ref.classList.remove('on');}}};
+ const side=$('#side');if(side&&S.role==='consultant'&&!$('.ni[data-go="settings/v-market"]',side)){const ref=$('.ni[data-go="settings/v-connections"]',side);if(ref){const b=ref.cloneNode(true);b.dataset.go='settings/v-market';b.dataset.ours='1';b.classList.toggle('on',/v-market/.test(h));const svg=b.querySelector('svg');b.textContent='';if(svg){svg.innerHTML='<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle>';b.appendChild(svg);}b.appendChild(document.createTextNode('My Market'));ref.before(b);if(/v-market/.test(h))ref.classList.remove('on');}}};
 /* ---------- item 19: lazy-recruiter fixes and data quality ---------- */
 function v23e(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function v23own(t){t=String(t||'').trim();if(!t)return ME;const f=t.split(' ')[0];return (PEOPLE.find(p=>p.name===f)||{}).name||ME;}
