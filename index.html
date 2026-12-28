@@ -3666,9 +3666,42 @@ const stg=(t)=>pill(t,STAGE_TONE[t]||'');
 const S={role:'consultant',guide:true,gopen:false,done:{},ticks:{},railQ:{},chat:[],probs:{...DEFAULT_FEE_STAGE_PROBABILITIES},inv:{pid:null,approver:null,chase:true},job:{},imp:{},filters:{},drag:null,cur:'overview',args:[]};
 try{const sv=JSON.parse(sessionStorage.getItem('annieS')||'{}');['role','guide','finP'].forEach(k=>{if(k in sv)S[k]=sv[k]})}catch(e){}
 const save=()=>{try{sessionStorage.setItem('annieS',JSON.stringify({role:S.role,guide:S.guide,finP:S.finP}))}catch(e){}};
-// Clean prototype shortcuts. Preserve the original role-specific screens outside onboarding and import.
-function approvedJourney(){
+// Keep the standalone Settings file and the design seen from the workspace identical.
+function settingsPreview(path) {
+ const [root, section, screen, ...extra] = path.split('/');
+ const personal = ['profile','market','feed','connections','target','agency'];
+ const managed = ['members','targets','credits','reminders'];
+ // Role-specific links in issues must work even if a different preview role is saved.
+ if (root === 'settings' && ['consultant','manager'].includes(section) && !extra.length) {
+  if (personal.includes(screen) || (section === 'manager' && managed.includes(screen))) {
+   return section + '/' + screen;
+  }
+  return;
+ }
+ if (root !== 'settings' && path !== 'connectors') return;
+ if (S.role === 'finance' || screen !== undefined) return;
+ // Preserve the previous firm administration tools and the onboarding My Market shortcut.
+ let admin = false;
+ try { admin = S.role === 'manager' && sessionStorage.getItem('v63adm') === '1'; } catch {}
+ const key = path === 'connectors' ? 'connections' : (section || 'profile').replace(/^v-/, '');
+ if (admin && (!section || !personal.includes(key))) return;
+ if (path === 'settings/v-market') return;
+ const aliases = new Map([['team','members'],['users','members'],['mytargets','target']]);
+ const page = aliases.get(key) || key;
+ if (personal.includes(page) || (S.role === 'manager' && managed.includes(page))) {
+  return S.role + '/' + page;
+ }
+}
+function approvedJourney(previous) {
  const path=location.hash.slice(1);
+ const settings = settingsPreview(path);
+ if (settings) {
+  const from = previous && new URL(previous).hash.slice(1);
+  const back = from && /^[a-z][a-z0-9-]*(?:\/[a-zA-Z0-9_-]+)*$/.test(from) &&
+   !/^(settings|connectors|as|tour)(\/|$)/.test(from) ? from : 'overview';
+  location.replace('annie-settings.html?from='+encodeURIComponent(back)+'#'+settings);
+  return true;
+ }
  let view;
  if(/^(signup|v63|onboarding)(\/|$)/.test(path))view='owner';
  else if(path==='invite')view='invite';
@@ -3681,7 +3714,7 @@ function approvedJourney(){
 }
 approvedJourney();
 window.addEventListener('hashchange',event=>{
- if(approvedJourney())event.stopImmediatePropagation();
+ if(approvedJourney(event.oldURL))event.stopImmediatePropagation();
 });
 const ROLE_L={consultant:'Consultant',manager:'Manager',finance:'Finance & CEO'};
 const isFin=()=>S.role==='finance';
