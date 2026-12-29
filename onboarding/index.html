@@ -659,9 +659,36 @@ function create(guest){
 }
 const entryView=new URLSearchParams(location.search).get('view')||'owner';
 const storage='annie.approved.v1.'+entryView;
+const importEntry = ['upload','sample','credits','limited','preparation','paused','review','market','confirm','candidates','mixed'];
+const returning = new URLSearchParams(location.search).get('resume') === '1';
+function showImports(stage = 'upload'){
+ remember();
+ const params=new URLSearchParams({from:entryView});
+ if(stage==='review' && active()?.remaining.length){
+  params.set('remaining',active().remaining.join(','));
+  params.set('batch',active().ids.join(','));
+ }
+ location.assign('../annie-imports.html?'+params+'#'+stage);
+}
 let s=create(false),dark=matchMedia('(prefers-color-scheme: dark)').matches;
-try{const last=JSON.parse(sessionStorage.getItem(storage));if(last){dark=last.dark;if(history.state?.started)s=last.s}}catch{}
-const resumePreview=Boolean(history.state?.started);
+try{const last=JSON.parse(sessionStorage.getItem(storage));if(last){dark=last.dark;if(history.state?.started||returning)s=last.s}}catch{}
+const resumePreview=Boolean(history.state?.started||returning);
+if(returning){
+ const params=new URLSearchParams(location.search);
+ if(params.get('added')==='1')s.imported=true;
+ // Only synthetic row indices from an existing onboarding example can come back.
+ const r=s.runs[s.run];
+ if(r&&params.has('contacts')&&params.has('candidates')){
+  for(const kind of ['contact','candidate']){
+   const selected=new Set(params.get(kind+'s').split(',').filter(Boolean).map(Number));
+   const keys=r.remaining.filter(k=>selected.has(k));
+   r.effects.push(...keys.map(key=>({key,kind,linked:false})));
+   r.remaining=r.remaining.filter(k=>!selected.has(k));
+  }
+  s.step='results';
+ }
+ history.replaceState({started:true},'',location.pathname+'?view='+encodeURIComponent(entryView));
+}
 let draft,selection,group,mailTimer,resendTimer,toastTimer,otp='',previousCode='',available=0;
 function remember(){try{history.replaceState({started:true},'');sessionStorage.setItem(storage,JSON.stringify({s:{...s,step:s.step==='code'?'email':s.step},dark}))}catch{}}
 function toast(t){clearTimeout(toastTimer);$('toast').textContent=t;toastTimer=setTimeout(()=>$('toast').textContent='',3000)}
@@ -758,23 +785,15 @@ const suggested=[['Fintech'],['Technology'],[],['United Kingdom']];
 function personRow(v,check=false){
  return `<${check?'label':'div'} class="item">${check?`<input type="checkbox" data-person="${v.key}" checked>`:''}${avatar(v.name,['','green','blue'][v.key%3])}<div class="flex wrap"><strong>${v.name}</strong><p>${v.title} · ${v.company}</p><small>${v.dims[0]} · ${v.dims[3]}</small></div></${check?'label':'div'}>`
 }
-function network(){
- const count=batch().length;
- openBox('Bring your network into Annie',`<div class="stack"><p>Review a sample LinkedIn export. Filter the rows, then choose Contacts or Candidates.</p>
- ${s.exportReady?`<div class="demo"><strong>Demo inbox · Download ready</strong><p>LinkedIn · Connections.csv · ${count} connections</p></div>`:''}
- ${btn('reviewImport',ic('file')+' Review sample CSV · '+count+' rows','primary full')}
- ${s.exportReady?'':`<details><summary class="purple" style="cursor:pointer">How do I get my LinkedIn export?</summary><ol style="padding-left:20px;line-height:1.8"><li>Open LinkedIn’s data download settings.</li><li>Request Connections only.</li><li>Come back with the CSV or ZIP when it arrives.</li></ol>${btn('requestExport','Simulate an export request','full')}</details>`}
- <small>Sample files alternate between two synthetic lists. No upload or LinkedIn account needed.</small>${btn('close','Maybe later','ghost full')}</div>`)
-}
-
-function reviewImport(){
+function network(){showImports()}
+function seedResults(){
  const ids=batch().map(v=>v.key);
  s.runs.push({ids,remaining:[...ids],effects:[],excluded:[],overrides:{},profile:null,filters:structuredClone(s.last||empty())});
- s.exportReady=false;openReview(s.runs.length-1)
+ s.run=s.runs.length-1;draft=empty();s.step='market'
 }
 function openReview(i){
  s.run=i;draft=structuredClone(active().filters);
- go(active().remaining.length?'market':'results')
+ if(active().remaining.length)showImports('review');else go('results')
 }
 function reopen(i){
  s.run=i;
@@ -923,7 +942,7 @@ function progress(){
  ...(s.guest?[[s.reviewed,'Review your assigned job','Senior Platform Engineer · Northline','job',s.reviewed?'View':'Review']]:[]),
  ...s.guest?[]:[[!!s.invited,'Invite a teammate',s.invited?esc(s.invited)+' · Invitation simulated':'Give a recruiter access to your team.','invite',s.invited?'Review':'Invite']],
  [s.connected,'Connect your inbox',s.connected?'Connected to '+esc(s.email):'See conversation history alongside contacts.','connect',s.connected?'Manage':'Connect'],
- [s.imported,'Bring in your LinkedIn network',s.imported?numberOf(s.runs.filter(r=>r.effects.length).length,'import')+' completed.':'Upload your export whenever it’s ready.',s.imported?'home':'network',s.imported?'View':'Import']
+ [s.imported,'Bring in your LinkedIn network',s.imported?'Import completed.':'Upload your export whenever it’s ready.',s.imported?'home':'network',s.imported?'View':'Import']
  ]
 }
 function banner(){
@@ -1019,8 +1038,7 @@ function action(a){
  case 'menu':openBox('Workspace',navigation());break;
  case 'hide':s.hidden=true;render();toast('Find Your first day under Setup.');break;
  case 'network':network();break;
- case 'reviewImport':reviewImport();break;
- case 'requestExport':s.exportReady=true;remember();network();break;
+ case 'reviewImport':network();break;
  case 'commit':importNow();break;
  case 'connect':connect();break;
  case 'link':s.connected=!s.connected;modal.close();render();toast(s.connected?'Demo inbox connected':'Demo inbox disconnected');break;
@@ -1073,22 +1091,21 @@ document.addEventListener('submit',e=>{
 });
 // Stable review links seed the same synthetic state as the interactive journey.
 function startPreview(view){
+ if(importEntry.includes(view)){
+  location.replace('../annie-imports.html#'+view);
+  return;
+ }
+ if(resumePreview && s.step==='market'){s.step='home';showImports('review');return}
  if(resumePreview&&s.step!=='email'){render();return}
  s=create(['invite','recruiter','first-day','review','mixed','candidates','results','contacts','feed','lead','no-signals'].includes(view))
  switch(view){
   case 'team':case 'recruiter':go('home');return
   case 'owner-day':case 'first-day':go('day');return
-  case 'upload':go('home');network();return
-  case 'review':case 'mixed':case 'candidates':case 'results':case 'contacts':case 'feed':case 'lead':case 'no-signals':
-   reviewImport()
-   if(view==='review')return
-   if(view==='mixed'){
-    active().profile='contact';active().overrides[3]='candidate';active().excluded=[1,4,5,7];render();return
-   }
+  case 'results':case 'contacts':case 'feed':case 'lead':case 'no-signals':
+   seedResults()
    draft=structuredClone(suggested)
    active().profile=['candidates','results'].includes(view)?'candidate':'contact'
    if(view==='no-signals')active().excluded=[0,2]
-   if(view==='candidates'){render();return}
    importNow()
    if(['feed','lead','no-signals'].includes(view))action('discover')
    if(view==='lead')details(firms[0])

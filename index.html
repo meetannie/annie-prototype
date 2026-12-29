@@ -3706,8 +3706,14 @@ function approvedJourney(previous) {
  if(/^(signup|v63|onboarding)(\/|$)/.test(path))view='owner';
  else if(path==='invite')view='invite';
  else if(path==='firstday'||path==='welcome')view=S.role==='manager'?'owner-day':'first-day';
- else if(path==='import'||path==='import/0')view='upload';
- else if(/^import\/[1-3]$/.test(path)||path==='settings/v-market'||(path==='settings/market'&&S.role==='consultant'))view='review';
+ else if (/^imports?(?:\/|$)/.test(path) || path==='settings/v-market') {
+  const screen = path==='settings/v-market' ? 'market' : path.split('/')[1];
+  const stages = new Map([['0','upload'],['1','sample'],['2','review'],['3','confirm']]);
+  const target = stages.get(screen) || screen;
+  const screens = ['sample','credits','limited','preparation','paused','review','market','confirm','candidates','mixed'];
+  location.replace('annie-imports.html'+(screens.includes(target)?'#'+target:''));
+  return true;
+ }
  if(!view)return false;
  location.replace('onboarding/?view='+view);
  return true;
