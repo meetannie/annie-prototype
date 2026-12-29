@@ -11,9 +11,11 @@ Static hosting for the Annie v6.3 interactive design prototype.
 
 ## CSV and LinkedIn imports
 
-Use [Import data](https://meetannie.github.io/annie-prototype/#import) as the canonical design for upload, preparation, review and confirmation. This flow supersedes the earlier onboarding import screens and the CSV wizard in the annotated edition. The workspace, first-day actions and previous onboarding links open the new screens.
+The approved [Import data](https://meetannie.github.io/annie-prototype/#import) workflow lives in the workspace’s main panel. Open **Setup → Import data** in Consultant view or use **Import data** in [Contacts](https://meetannie.github.io/annie-prototype/#contacts). The sidebar and top bar stay in place through preparation, review and confirmation. Small screens use the workspace’s mobile navigation. Compare the [dark appearance](https://meetannie.github.io/annie-prototype/?theme=dark#import) as well as the default appearance.
 
-[Download the standalone HTML](https://github.com/meetannie/annie-prototype/raw/refs/heads/main/annie-imports.html) for offline review. It uses synthetic rows and simulated balances. The example picker reads only a file’s name and size. No contents are sent and no real credits are consumed. Reload to start a fresh simulation.
+Use the rendered workspace in [index.html](index.html) for layout, styling, behavior and responsive states. It supersedes the detached import page, onboarding import screens and annotated CSV wizard. Earlier links to `annie-imports.html` redirect into this workflow.
+
+[Download the workspace HTML](https://github.com/meetannie/annie-prototype/raw/refs/heads/main/index.html) to review imports offline. Open the file in a browser and choose **Setup → Import data**. The example uses synthetic rows and simulated balances. The picker reads only a file’s name and size. It sends no contents and consumes no real credits. Reload to start a fresh simulation.
 
 | Screen | Review link |
 | --- | --- |
@@ -25,7 +27,7 @@ Use [Import data](https://meetannie.github.io/annie-prototype/#import) as the ca
 
 ### Setup and how to test
 
-Select **Try sample file**, check the estimate, then select **Prepare import**. Review people while enrichment continues or use **Finish later** and reopen the file. The sample spends 113 credits on 132 lookups. Clear **50 on this page** to leave 1,142 people selected on other pages. Choose **Continue**, select Contacts or Candidates and confirm once. The record allowance changes on confirmation. Use the Prototype menu to try the capped case. The preview controls, simplified market filters and synthetic data are for design review only.
+Select **Try sample file**, check the estimate, then select **Prepare import**. Review people while enrichment continues or use **Finish later** and reopen the file. The sample spends 113 credits on 132 lookups. Clear **50 on this page** to leave 1,142 people selected on other pages. Choose **Continue**, select Contacts or Candidates and confirm once. The record allowance changes on confirmation. Use **Example data → Try low credits** on desktop or open the [low balance example](https://meetannie.github.io/annie-prototype/#import/limited). The preview controls, simplified market filters and synthetic data are for design review only.
 
 ## Onboarding, saved results and Feed
 

@@ -668,7 +668,7 @@ function showImports(stage = 'upload'){
   params.set('remaining',active().remaining.join(','));
   params.set('batch',active().ids.join(','));
  }
- location.assign('../annie-imports.html?'+params+'#'+stage);
+ location.assign('../?'+params+'#import'+(stage==='upload'?'':'/'+stage));
 }
 let s=create(false),dark=matchMedia('(prefers-color-scheme: dark)').matches;
 try{const last=JSON.parse(sessionStorage.getItem(storage));if(last){dark=last.dark;if(history.state?.started||returning)s=last.s}}catch{}
@@ -1092,7 +1092,7 @@ document.addEventListener('submit',e=>{
 // Stable review links seed the same synthetic state as the interactive journey.
 function startPreview(view){
  if(importEntry.includes(view)){
-  location.replace('../annie-imports.html#'+view);
+  location.replace('../#import'+(view==='upload'?'':'/'+view));
   return;
  }
  if(resumePreview && s.step==='market'){s.step='home';showImports('review');return}
